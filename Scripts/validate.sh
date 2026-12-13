@@ -6,12 +6,6 @@ if [[ $# -ne 0 && $# -ne 2 ]]; then
     echo "Usage: $0 [iphone-simulator-udid ipad-simulator-udid]" >&2
     exit 2
 fi
-export OTTER_TEST_MODEL="$PWD/Resources/Models/model_fp16.onnx"
-[[ -f "$OTTER_TEST_MODEL" ]] || {
-    echo "No model. Run Scripts/download-model.sh first, or swift test for model-free tests." >&2
-    exit 1
-}
-Scripts/download-model.sh
 swift package dump-package >/dev/null
 swift package resolve --disable-keychain --disable-netrc
 swift build --disable-automatic-resolution

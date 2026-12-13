@@ -6,5 +6,6 @@ xcuserdata/
 *.xcresult
 *.onnx
 *.safetensors
-/Resources/Models/
+/Resources/Models/*
+!/Resources/Models/model_fp16.onnx
 __pycache__/

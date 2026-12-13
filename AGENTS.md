@@ -6,9 +6,13 @@ Read [Contributing](CONTRIBUTING.md), [Validation](Docs/Validation.md) and
 - Keep the SwiftPM product self-contained. Resolve public ChessCore and
   the checksum-pinned ONNX Runtime binary; never require a workspace,
   a personal account in source, or a sibling project.
-- The app owns its verified network. Never ship the weights in Git, start a
-  download from the library, or change runtime/model pins without updating
-  provenance, notices, numerical references and the local validation evidence.
+- Track only the pinned `Resources/Models/model_fp16.onnx` as an ordinary Git
+  binary. SwiftPM bundles it and the upstream notice; never stage a second
+  copy in test or app resources. Never download from the library. Keep
+  reference weights, runtime archives and other models out of Git.
+- Update provenance, notices, numerical references and validation evidence
+  whenever the model or runtime changes. Keep verification for both the
+  default resource and any caller-provided copy.
 - Use Swift actors for session isolation. Keep native handles and temporary
   buffers internal. Preserve cancellation, legal filtering and the documented
   Arm cache lifetime workaround unless their replacements are verified.

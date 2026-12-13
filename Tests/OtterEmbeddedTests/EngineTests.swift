@@ -4,6 +4,35 @@ import XCTest
 
 @MainActor
 final class EngineTests: XCTestCase {
+    func testBundleContainsPinnedNetworkAndNotice() throws {
+        let url = try XCTUnwrap(OtterEngine.bundledModelURL)
+        let bytes = try Data(contentsOf: url)
+        XCTAssertEqual(bytes.count, OtterEngine.modelSize)
+        XCTAssertEqual(bytes.sha256, OtterEngine.modelSHA256)
+        let notice = url.deletingLastPathComponent().appendingPathComponent("Otter-LICENSE.txt")
+        XCTAssertTrue(try String(contentsOf: notice, encoding: .utf8).contains("Peargent Labs"))
+    }
+
+    func testDefaultAndExplicitLocalCopyPredictIdenticalMoves() async throws {
+        let url = try XCTUnwrap(OtterEngine.bundledModelURL)
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.copyItem(at: url, to: copy)
+        defer { try? FileManager.default.removeItem(at: copy) }
+
+        let request = OtterRequest(moves: ["e2e4"])
+        let bundled = OtterEngine()
+        let initiallyLoaded = await bundled.isLoaded
+        XCTAssertFalse(initiallyLoaded)
+        let expected = try await bundled.predict(request)
+        XCTAssertEqual(expected.moves.count, 20)
+        await bundled.unload()
+
+        let explicit = OtterEngine(modelURL: copy)
+        let actual = try await explicit.predict(request)
+        XCTAssertEqual(actual.moves, expected.moves)
+        await explicit.unload()
+    }
+
     func testInvalidInputPrecedesLazyModelLoading() async throws {
         let engine = OtterEngine(modelURL: URL(fileURLWithPath: "/no/otter.onnx"))
         do {
@@ -55,7 +84,7 @@ final class EngineTests: XCTestCase {
     }
 
     func testNativeStopIsScopedToOneRun() throws {
-        let runtime = try Runtime(modelURL: ModelFile.verifiedLocation())
+        let runtime = try Runtime(modelURL: XCTUnwrap(OtterEngine.bundledModelURL))
         let input = try EncodedPosition(OtterRequest())
         let token = try RunToken()
         token.cancel()
@@ -67,7 +96,7 @@ final class EngineTests: XCTestCase {
     }
 
     func testInterruptedPredictionDoesNotPoisonSession() async throws {
-        let engine = OtterEngine(modelURL: try ModelFile.verifiedLocation())
+        let engine = OtterEngine()
         try await engine.prepare()
         let request = OtterRequest(moves: ["e2e4", "e7e5", "g1f3"])
         // Cancel an active stream, not a race against one prediction's latency.
@@ -92,7 +121,7 @@ final class EngineTests: XCTestCase {
     }
 
     func testReloadCancellationAndIndependentConcurrentRequests() async throws {
-        let engine = OtterEngine(modelURL: try ModelFile.verifiedLocation())
+        let engine = OtterEngine()
         let first = OtterRequest()
         let second = OtterRequest(moves: ["e2e4"])
         try await engine.prepare()

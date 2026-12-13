@@ -31,21 +31,6 @@ struct Reference: Decodable {
     }
 }
 
-enum ModelFile {
-    static func verifiedLocation() throws -> URL {
-        #if os(macOS)
-        if let path = ProcessInfo.processInfo.environment["OTTER_TEST_MODEL"] {
-            return URL(fileURLWithPath: path)
-        }
-        #endif
-        guard let url = Bundle.module.url(forResource: "model_fp16", withExtension: "onnx",
-                                          subdirectory: "Fixtures") else {
-            throw XCTSkip("No opt-in model; run Scripts/validate.sh for real inference.")
-        }
-        return url
-    }
-}
-
 final class ReferenceTests: XCTestCase {
     func testOfficialInputsAndLegalPolicyMask() throws {
         for row in try Reference.load() {
@@ -62,7 +47,7 @@ final class ReferenceTests: XCTestCase {
 
     @MainActor
     func testNativeProbabilitiesAgainstBothReferences() async throws {
-        let engine = OtterEngine(modelURL: try ModelFile.verifiedLocation())
+        let engine = OtterEngine()
         var maxONNX = 0.0
         var maxPyTorch = 0.0
         var count = 0

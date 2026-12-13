@@ -1,5 +1,5 @@
 #!/bin/bash
-# Developer tooling only. No downloads are performed by the library.
+# Maintainer recovery or optional FP32 comparison only. Builds and tests never invoke this.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 base=https://huggingface.co/peargentlabs/otter-chess/resolve/eb8dc98b551d2b0744ba45e98fac23cf1af8c629

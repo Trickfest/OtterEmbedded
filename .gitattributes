@@ -1,2 +1,4 @@
 # The runtime verifies the exact SHA-256 of the canonical move vocabulary.
 /Sources/OtterEmbedded/Resources/Policy.txt text eol=lf
+# Commit the pinned inference model as an ordinary Git blob, not an LFS pointer.
+/Resources/Models/model_fp16.onnx binary -filter

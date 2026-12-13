@@ -18,32 +18,28 @@ cd OtterEmbedded
 swift package resolve --disable-keychain --disable-netrc
 swift build
 swift test
-Scripts/download-model.sh
 swift run -c release otter-smoke --active 1600 --opponent 1400 --seed 42 e2e4
 ```
 
-The first build resolves public dependencies; no model is required to
-compile. Four integration tests skip until you opt into real-model testing.
-The script provisions and verifies the official 30,880,660-byte Otter FP16
-network at `Resources/Models/model_fp16.onnx`. It never runs in the library.
-Use `Scripts/validate.sh` to run the model tests and automated games.
+The official [FP16 network](Docs/Provenance.md) (30,880,660 bytes) is part
+of the Git checkout. No Git LFS, separate model download or Python setup
+is needed. SwiftPM resolves the public dependencies on first build.
+`swift test` includes real inference; `Scripts/validate.sh` also plays
+automated games.
 
 ## Add the library to an app
 
 Add this repository in Xcode using its reviewed revision and link only the
-**OtterEmbedded** product. Copy the verified `model_fp16.onnx` into your
-app's resources, not the Swift package. Include the [notices](THIRD_PARTY.md)
-in any binary distribution.
+**OtterEmbedded** product. SwiftPM includes the network, vocabulary and
+Otter license in the package resource bundle. Do not copy the model into
+your app a second time. Include the [notices](THIRD_PARTY.md) in any binary
+distribution.
 
 ```swift
-import Foundation
 import OtterEmbedded
 
 func replyToE4() async throws -> String {
-    guard let url = Bundle.main.url(forResource: "model_fp16", withExtension: "onnx") else {
-        throw OtterError.modelUnavailable
-    }
-    let engine = OtterEngine(modelURL: url)
+    let engine = OtterEngine()
     let request = OtterRequest(moves: ["e2e4"], activeRating: .r1600, opponentRating: .r1400)
     let prediction = try await engine.predict(request)
     return try prediction.sample().uci
@@ -55,6 +51,12 @@ and cancellable. `await engine.unload()` releases its session. Pass a starting
 FEN **before** the moves, or the current FEN alone. Use standard UCI moves
 (`e1g1` for White castling short, `a7a8q` for promotion). Invalid history
 is rejected, and ended games throw `OtterError.gameOver`.
+
+The engine verifies the model's size and SHA-256 before creating each
+session. For an explicit local copy, use `OtterEngine(modelURL: url)` or
+`otter-smoke --model PATH`. The file must match the pinned model. A bad
+override throws an error instead of falling back to the bundle. This option
+does not remove the bundled resource. Neither mode downloads anything at runtime.
 
 By default both ratings are 1600–1699; an omitted opponent rating follows
 the active player. The 11 trained bands run from below 1100 to 2000+.

@@ -32,7 +32,11 @@ let package = Package(
                 "COtterRuntime",
                 .product(name: "ChessCore", package: "SwiftChessTools")
             ],
-            resources: [.copy("Resources/Policy.txt")]
+            resources: [
+                .copy("Resources/Policy.txt"),
+                .copy("../../Resources/Models/model_fp16.onnx"),
+                .copy("../../Notices/Otter-LICENSE.txt")
+            ]
         ),
         .executableTarget(
             name: "OtterSmoke",

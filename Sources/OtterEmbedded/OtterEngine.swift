@@ -8,13 +8,24 @@ public actor OtterEngine {
     /// Digest of the only network accepted by this version of the engine.
     public static let modelSHA256 = "d9067fafb23f13f12eb92683ca412eda6e6b8ea3b09f3fb9b504404871014536"
 
-    private let modelURL: URL
+    /// The FP16 file in the package resource bundle, or nil if missing.
+    public static var bundledModelURL: URL? {
+        Bundle.module.url(forResource: "model_fp16", withExtension: "onnx")
+    }
+
+    private let modelOverride: URL?
     private var runtime: Runtime?
     private var pressure: DispatchSourceMemoryPressure?
 
-    /// No file access or allocation of a session until preparation or first prediction.
+    /// Use the bundled model. Loading and verification wait until preparation or first prediction.
+    public init() {
+        modelOverride = nil
+    }
+
+    /// Use a local copy of the same pinned FP16 model instead of the bundled file.
+    /// Missing or incompatible files fail verification without falling back to the bundle.
     public init(modelURL: URL) {
-        self.modelURL = modelURL
+        modelOverride = modelURL
     }
 
     /// Whether this actor currently owns a ready inference session.
@@ -56,6 +67,7 @@ public actor OtterEngine {
         try Task.checkCancellation()
         if let runtime { return runtime }
         _ = try Vocabulary.bundled.get()
+        guard let modelURL = modelOverride ?? Self.bundledModelURL else { throw OtterError.modelUnavailable }
         let loaded = try Runtime(modelURL: modelURL)
         try Task.checkCancellation()
         if pressure == nil {

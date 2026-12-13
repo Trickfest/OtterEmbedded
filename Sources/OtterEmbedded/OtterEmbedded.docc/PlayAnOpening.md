@@ -2,21 +2,17 @@
 
 Build a reply to 1.e4, then adjust how predictable the reply should be.
 
-## 1. Include the network
+## 1. Create an engine
 
-Run `Scripts/download-model.sh` from the package checkout on the development
-Mac. Add `Resources/Models/model_fp16.onnx` to the **app target's** Copy
-Bundle Resources. Never use a path into a developer checkout at runtime.
+Link the OtterEmbedded library. Its Swift package resource bundle already
+contains the model. Call `prepare()` to verify and load it early, or skip
+that step and let the first prediction load it.
 
 ```swift
-import Foundation
 import OtterEmbedded
 
 func makeOpponent() async throws -> OtterEngine {
-    guard let url = Bundle.main.url(forResource: "model_fp16", withExtension: "onnx") else {
-        throw OtterError.modelUnavailable
-    }
-    let engine = OtterEngine(modelURL: url)
+    let engine = OtterEngine()
     try await engine.prepare()
     return engine
 }

@@ -9,6 +9,11 @@ Keep one ``OtterEngine`` actor per opponent. Load it when play starts with
 and native inference happen inside the actor. Changing a rating, clock
 context, move history or temperature does not require a session reload.
 
+The default initializer looks up the network in the package bundle, not
+the app's main bundle. To provide a local copy, use ``OtterEngine/init(modelURL:)``.
+Both paths verify the size and SHA-256 on load. An invalid override throws
+an error; it never silently selects the bundled file.
+
 ## Stop work after undo
 
 Store the task in the caller, cancel it on undo, and only apply a result
@@ -45,6 +50,6 @@ history between requests and cannot recover missing application data.
 
 Handle ``OtterError/gameOver`` as an end of play. A draw claim is up to the
 caller; resignation and timeouts are also app decisions. For bad moves,
-fix the supplied game history. For file or checksum errors, check the app's
-bundled resource. Never substitute an arbitrary move or fetch an unverified
-replacement.
+fix the supplied game history. For file or checksum errors, check the
+package resource bundle or the specified local file. Never substitute an
+arbitrary move or fetch an unverified replacement.

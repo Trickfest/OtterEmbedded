@@ -9,9 +9,9 @@ then choose the likeliest move or sample another plausible reply.
 Otter is not a search engine. Its probabilities predict move choice, not
 who is winning or how good a move is.
 
-The runtime and vocabulary come through Swift Package Manager. A client app
-supplies its own verified copy of the published FP16 network. The package
-does not download files, require sign-in, or provide a board UI.
+Swift Package Manager supplies the runtime, vocabulary and FP16 network.
+Start with ``OtterEngine/init()``. Inference never requires a network
+connection, a sign-in or a separate download.
 
 ## Topics
 

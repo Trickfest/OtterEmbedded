@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stage a verified model only in the test bundle, never in the library.
+# Test the same package resources used by client apps. Never stage a test-only model.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ $# -lt 1 ]]; then echo "Usage: $0 simulator-UDID [...]" >&2; exit 2; fi
@@ -8,19 +8,6 @@ case "$configuration" in
     Debug|Release) ;;
     *) echo "OTTER_TEST_CONFIGURATION must be Debug or Release." >&2; exit 2 ;;
 esac
-model=Resources/Models/model_fp16.onnx
-fixture=Tests/OtterEmbeddedTests/Fixtures/model_fp16.onnx
-[[ -f "$model" ]] || { echo "Run Scripts/download-model.sh first." >&2; exit 1; }
-Scripts/download-model.sh
-if [[ -e "$fixture" || -L "$fixture" ]]; then
-    echo "Refusing to overwrite $fixture. Check for another test run." >&2
-    exit 1
-fi
-ln "$model" "$fixture"
-cleanup() {
-    if [[ "$model" -ef "$fixture" ]]; then rm -f "$fixture"; fi
-}
-trap cleanup EXIT
 mkdir -p .build
 results=$(mktemp -d .build/simulator.XXXXXXXX)
 for device in "$@"; do

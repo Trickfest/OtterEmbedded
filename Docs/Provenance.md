@@ -5,9 +5,13 @@
   This package independently implements the external prediction contract; it
   does not run the training repository, Python or a chess engine subprocess.
 - [Published model and vocabulary](https://huggingface.co/peargentlabs/otter-chess/tree/eb8dc98b551d2b0744ba45e98fac23cf1af8c629)
-  (model card: MIT). `Scripts/download-model.sh` pins this revision and both
-  digests. Only `model_fp16.onnx` (30,880,660 bytes) is needed to play.
-  `model.safetensors` is solely for the optional PyTorch reference comparison.
+  (model card: MIT). The original, unmodified
+  `Resources/Models/model_fp16.onnx` (30,880,660 bytes) is tracked directly in
+  Git and copied into the SwiftPM resource bundle with the Otter MIT notice.
+  No model fetch or conversion is part of a build. `Scripts/download-model.sh`
+  pins this revision and both digests for maintenance and reference checks.
+  `model.safetensors` is solely for the optional PyTorch comparison and is
+  neither tracked nor bundled.
 - `Policy.txt` contains one UCI move per line, ordered by zero-based policy
   ID in `vocab.json` (Git blob `e33917a03fa1be77f2162e04718b167e922cf7e1`).
   History uses those same IDs plus one, reserving zero for PAD. SHA-256 of

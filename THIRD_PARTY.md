@@ -6,13 +6,13 @@ are the dependencies and resources of the **library**:
 
 | Component | Material and notices |
 | --- | --- |
-| [Otter](https://huggingface.co/peargentlabs/otter-chess) | The [MIT notice](Notices/Otter-LICENSE.txt) accompanies the policy data and applies to the separately supplied model per its model card. |
+| [Otter](https://huggingface.co/peargentlabs/otter-chess) | The [MIT notice](Notices/Otter-LICENSE.txt) accompanies the vocabulary and bundled FP16 model in both the repository and the SwiftPM resource bundle. Retain it with any redistributed copies. |
 | [SwiftChessTools](https://github.com/Trickfest/SwiftChessTools) | Only ChessCore is linked. Retain its MIT license and [upstream notices](https://github.com/Trickfest/SwiftChessTools/blob/v1.5.0/NOTICE.md), including ChessKit. No ChessUI piece artwork is bundled. |
 | [Microsoft ONNX Runtime](https://github.com/microsoft/onnxruntime/tree/v1.24.2) | Retain Microsoft's MIT license and the full ThirdPartyNotices.txt from the exact XCFramework. In particular, supply the [Eigen source information](Notices/Eigen-SOURCE.txt) with the MPL terms. |
 
 ## If you distribute a binary
 
-1. [Resolve the public dependencies](Docs/Validation.md#clean-model-free-checkout),
+1. [Resolve the public dependencies](Docs/Validation.md#clean-checkout),
    then run `Scripts/collect-notices.sh`. It assembles
    seven files from this checkout and the resolved dependency sources in a
    new ignored directory. It does not upload or modify a surrounding project.

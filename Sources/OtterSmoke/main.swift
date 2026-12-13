@@ -7,7 +7,8 @@ private let helpText = """
 Usage: otter-smoke [--model PATH] [--fen FEN] [--active ELO] [--opponent ELO]
                    [--temperature NUMBER] [--seed NUMBER] [UCI_MOVES ...]
        otter-smoke --soak GAMES [--plies LIMIT] [--seed NUMBER] [--model PATH]
-Defaults: Resources/Models/model_fp16.onnx, standard chess, ratings 1600, temperature 1.
+Defaults: bundled FP16 model, standard chess, ratings 1600, temperature 1.
+Use --model PATH to verify and run an explicit local copy of the same network.
 Soak: starts from the standard board, cycles rating bands and temperatures,
 checks every returned move against ChessCore, and unloads after each game.
 """
@@ -25,7 +26,7 @@ private enum Failure: LocalizedError {
 }
 
 private struct Options {
-    var model = "Resources/Models/model_fp16.onnx"
+    var model: String?
     var fen = Position.standardStartingFEN
     var moves: [String] = []
     var active = 1600
@@ -45,7 +46,7 @@ private struct Options {
         var soakOnly = false
         while let arg = args.next() {
             switch arg {
-            case "--model": model = try value()
+            case "--model": model = try value() as String
             case "--fen": fen = try value(); singleOnly = true
             case "--active": active = try value(); singleOnly = true
             case "--opponent": opponent = try value() as Int; singleOnly = true
@@ -147,7 +148,7 @@ private func soak(_ engine: OtterEngine, count: Int, options: Options) async thr
 
 do {
     let options = try Options()
-    let engine = OtterEngine(modelURL: URL(fileURLWithPath: options.model))
+    let engine = options.model.map { OtterEngine(modelURL: URL(fileURLWithPath: $0)) } ?? OtterEngine()
     if let count = options.games {
         try await soak(engine, count: count, options: options)
     } else {

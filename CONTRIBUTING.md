@@ -9,9 +9,10 @@ boundary and keep Python and downloading out of production code.
   simulators. Recheck independent numerical parity for model or encoder work.
 - Preserve public API documentation and examples. Add focused regressions and
   summarize user-facing changes under Unreleased in [CHANGELOG.md](CHANGELOG.md).
-- Do not commit runtime archives, weights, user paths, credentials, session
-  logs, generated documentation archives or app data. Keep reference data
-  small, reproducible and free of user games.
+- The only tracked model is `Resources/Models/model_fp16.onnx`, an ordinary
+  Git binary. Do not commit other weights, runtime archives, user paths,
+  credentials, session logs, generated documentation archives or app data.
+  Keep reference data small, reproducible and free of user games.
 - Describe behavior changes, tests and any untested platforms when requesting
   review. Local results are authoritative; no hosted CI account is required.
 

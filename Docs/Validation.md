@@ -4,7 +4,7 @@ Run commands from a checkout on an Apple silicon Mac with full Xcode selected.
 SwiftPM resolves the public ChessCore source and the checksummed Apple
 runtime on first build. No Python is required to use or test the package.
 
-## Clean, model-free checkout
+## Clean checkout
 
 ```sh
 swift package dump-package
@@ -18,15 +18,16 @@ The two resolve flags avoid a possible macOS Keychain prompt for the public
 runtime download. They affect only this command, not your Git credentials.
 To also bypass the shared dependency cache, add `--disable-dependency-cache`.
 
-Four tests intentionally skip without the FP16 file: native reference,
-native cancellation, cancellation recovery and reload/concurrency. Board
-planes, history, legal vocabularies, sampling, model rejection and rule
-endings must still run. A missing asset must never produce a fake move.
+All tests, including native inference, must run with no skips. No model
+environment variable or download is required. Tests verify the bundled
+model and its notice, compare the default and explicit-file predictions,
+and reject missing, remote, truncated or incorrect overrides. If upgrading
+an old local build leaves a stale resource bundle, retry with a fresh
+build directory (for example, `swift test --scratch-path .build/fresh`).
 
 ## Real-model validation
 
 ```sh
-Scripts/download-model.sh
 Scripts/validate.sh
 xcrun simctl list devices available
 ```
@@ -36,10 +37,9 @@ instead of the Mac-only invocation. To repeat just the simulators, use
 `Scripts/simulator-tests.sh IPHONE_UDID IPAD_UDID`. Use two distinct iOS
 simulators. Debug is the default. To check optimized builds run
 `OTTER_TEST_CONFIGURATION=Release Scripts/simulator-tests.sh IPHONE_UDID IPAD_UDID`.
-The script hard-links the verified model into the test fixtures
-for the run, refuses to overwrite existing files, removes only its link
-on exit, and checks for skipped tests in each result bundle. No model is
-added to the library product. Do not run overlapping fixture-staging jobs.
+The simulator script checks for skipped tests in each result bundle.
+The tests load the same SwiftPM resource as an app, without staging a
+second copy in the test fixtures.
 
 The Mac script runs both configurations, checks a sample move and runs 11
 games across all rating bands using temperatures 0.8, 1.0 and 1.2. For a
@@ -63,7 +63,6 @@ it in an isolated Python 3.12 environment on Apple silicon:
 ```sh
 python3.12 -m venv .build/oracle
 .build/oracle/bin/python -m pip install --only-binary=:all: -r Scripts/reference-requirements.txt
-Scripts/download-model.sh
 Scripts/download-model.sh reference
 .build/oracle/bin/python Scripts/reference.py
 ```
