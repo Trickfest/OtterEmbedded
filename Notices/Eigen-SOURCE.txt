@@ -1,0 +1,15 @@
+Eigen source availability (Mozilla Public License 2.0)
+
+The unmodified Microsoft ONNX Runtime 1.24.2 binary used by OtterEmbedded
+includes Eigen. The Eigen source is available under MPL 2.0. Obtain it at:
+
+https://github.com/eigen-mirror/eigen/tree/1d8b82b0740839c0de7f1242a3585e3390ff5f33
+
+Microsoft's corresponding source configuration, dependency lock and patches:
+
+https://github.com/microsoft/onnxruntime/blob/v1.24.2/cmake/deps.txt
+https://github.com/microsoft/onnxruntime/blob/v1.24.2/cmake/external/eigen.cmake
+https://github.com/microsoft/onnxruntime/tree/v1.24.2/cmake/patches/eigen
+
+The complete MPL 2.0 terms are in Microsoft's ThirdPartyNotices.txt and at
+https://www.mozilla.org/MPL/2.0/. OtterEmbedded makes no changes to Eigen.
