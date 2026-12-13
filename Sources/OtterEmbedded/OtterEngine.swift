@@ -1,3 +1,4 @@
+import Dispatch
 import Foundation
 
 /// An offline, actor-isolated Otter session. Reuse one engine across moves.
@@ -9,6 +10,7 @@ public actor OtterEngine {
 
     private let modelURL: URL
     private var runtime: Runtime?
+    private var pressure: DispatchSourceMemoryPressure?
 
     /// No file access or allocation of a session until preparation or first prediction.
     public init(modelURL: URL) {
@@ -23,21 +25,31 @@ public actor OtterEngine {
         _ = try session()
     }
 
-    /// Drop the native session. Later requests reload it on demand.
+    /// Drop the native session. The engine also calls this automatically for
+    /// system memory pressure. Later requests reload it on demand.
     public func unload() {
         runtime = nil
     }
 
+    isolated deinit {
+        pressure?.cancel()
+    }
+
     /// Return the legal policy at temperature 1. No moves are made on the caller's board.
     ///
-    /// Cancel the calling task to discard a queued or in-flight prediction. A native
-    /// inference that has already started finishes before this actor accepts other work.
-    public func predict(_ request: OtterRequest) throws -> OtterPrediction {
+    /// Cancel the calling task to interrupt a queued or in-flight prediction.
+    /// An interrupted prediction never reuses its stop flag for another request.
+    public func predict(_ request: OtterRequest) async throws -> OtterPrediction {
         try Task.checkCancellation()
         let input = try EncodedPosition(request)
-        let logits = try session().logits(input)
-        try Task.checkCancellation()
-        return try OtterPrediction(legal: input.legal, logits: logits)
+        let token = try RunToken()
+        return try await withTaskCancellationHandler {
+            let logits = try session().logits(input, token: token)
+            try Task.checkCancellation()
+            return try OtterPrediction(legal: input.legal, logits: logits)
+        } onCancel: {
+            token.cancel()
+        }
     }
 
     private func session() throws -> Runtime {
@@ -46,6 +58,14 @@ public actor OtterEngine {
         _ = try Vocabulary.bundled.get()
         let loaded = try Runtime(modelURL: modelURL)
         try Task.checkCancellation()
+        if pressure == nil {
+            let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical])
+            source.setEventHandler { [weak self] in
+                Task { await self?.unload() }
+            }
+            pressure = source
+            source.activate()
+        }
         runtime = loaded
         return loaded
     }

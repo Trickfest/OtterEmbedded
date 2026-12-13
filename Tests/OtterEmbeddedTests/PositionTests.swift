@@ -28,6 +28,20 @@ final class PositionTests: XCTestCase {
         XCTAssertEqual(OtterRating.r1600.label, "1600–1699")
     }
 
+    func testRatingMatchingAndDisablingHistoryPreservesCurrentPosition() throws {
+        let moves = ["e2e4", "a7a6", "e4e5", "d7d5"]
+        let on = try EncodedPosition(OtterRequest(moves: moves, activeRating: .r1900))
+        let off = try EncodedPosition(OtterRequest(moves: moves, activeRating: .r1900, useHistory: false))
+        XCTAssertEqual(off.active, 9)
+        XCTAssertEqual(off.opponent, 9)
+        XCTAssertEqual(on.board, off.board)
+        XCTAssertEqual(Set(on.legal.map(\.uci)), Set(off.legal.map(\.uci)))
+        XCTAssertTrue(off.legal.contains { $0.uci == "e5d6" })
+        XCTAssertEqual(on.mask.suffix(4), [1, 1, 1, 1])
+        XCTAssertEqual(off.history, Array(repeating: 0, count: 20))
+        XCTAssertEqual(off.mask, Array(repeating: 0, count: 20))
+    }
+
     func testTimeControlsAndUnsupportedInputs() throws {
         for (base, increment, bucket) in [(59,0,0), (60,0,1), (179,0,1), (180,0,2), (599,0,2),
                                           (200,10,3), (1799,0,3), (1800,0,4), (Int.max,Int.max,4)] {

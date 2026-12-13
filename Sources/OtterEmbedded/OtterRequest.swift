@@ -57,21 +57,25 @@ public struct OtterRequest: Sendable {
     public let activeRating: OtterRating
     /// Strength of the other side.
     public let opponentRating: OtterRating
+    /// Ignoring history still replays every move for rule checking and the current position.
+    public let useHistory: Bool
     /// Simulated or observed time context.
     public let clock: OtterClock
 
-    /// Omit `moves` to predict from a single current FEN without move history.
+    /// Omit `moves` for a single current FEN. Omit `opponentRating` to match the active band.
     public init(
         initialFEN: String = Position.standardStartingFEN,
         moves: [String] = [],
         activeRating: OtterRating = .r1600,
-        opponentRating: OtterRating = .r1600,
+        opponentRating: OtterRating? = nil,
+        useHistory: Bool = true,
         clock: OtterClock = .rapid
     ) {
         self.initialFEN = initialFEN
         self.moves = moves
         self.activeRating = activeRating
-        self.opponentRating = opponentRating
+        self.opponentRating = opponentRating ?? activeRating
+        self.useHistory = useHistory
         self.clock = clock
     }
 }

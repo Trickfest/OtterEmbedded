@@ -1,5 +1,6 @@
 #include "COtterRuntime.h"
 #include <onnxruntime/onnxruntime_c_api.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -49,6 +50,8 @@ OtterRuntime *otter_open(const void *model, size_t length, char *error, size_t c
     CHECK(SetSessionGraphOptimizationLevel(options, ORT_ENABLE_BASIC));
     CHECK(SetIntraOpNumThreads(options, 2));
     CHECK(AddSessionConfigEntry(options, "session.intra_op.allow_spinning", "0"));
+    // Avoid retaining a large inference arena between occasional chess moves.
+    CHECK(DisableCpuMemArena(options));
     CHECK(CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &runtime->memory));
     CHECK(CreateSessionFromArray(runtime->env, model, length, options, &runtime->session));
     ready = true;
@@ -60,9 +63,31 @@ cleanup:
     return NULL;
 }
 
-bool otter_run(OtterRuntime *runtime, uint16_t board[1152], int64_t history[20],
-               uint8_t mask[20], int64_t active, int64_t opponent, int64_t time_control,
-               uint16_t clock[2], uint16_t policy[4208], char *error, size_t capacity) {
+OrtRunOptions *otter_new_run(void) {
+    const OrtApi *api = OrtGetApiBase()->GetApi(ORT_API_VERSION);
+    if (!api) return NULL;
+    OrtRunOptions *run = NULL;
+    OrtStatus *failure = api->CreateRunOptions(&run);
+    if (failure) {
+        api->ReleaseStatus(failure);
+        return NULL;
+    }
+    return run;
+}
+
+void otter_cancel(OrtRunOptions *run) {
+    const OrtApi *api = OrtGetApiBase()->GetApi(ORT_API_VERSION);
+    OrtStatus *failure = api->RunOptionsSetTerminate(run);
+    if (failure) api->ReleaseStatus(failure);
+}
+
+void otter_free_run(OrtRunOptions *run) {
+    OrtGetApiBase()->GetApi(ORT_API_VERSION)->ReleaseRunOptions(run);
+}
+
+static bool predict(OtterRuntime *runtime, OrtRunOptions *run, uint16_t board[1152], int64_t history[20],
+                    uint8_t mask[20], int64_t active, int64_t opponent, int64_t time_control,
+                    uint16_t clock[2], uint16_t policy[4208], char *error, size_t capacity) {
     // The model is SHA-256 pinned before loading. Supplying an output tensor
     // lets ORT validate both its shape and its type before writing our buffer.
     const OrtApi *api = runtime->api;
@@ -92,7 +117,7 @@ bool otter_run(OtterRuntime *runtime, uint16_t board[1152], int64_t history[20],
     TENSOR(output, policy, 4208, policyShape, FLOAT16);
 #undef TENSOR
 
-    CHECK(Run(runtime->session, NULL, names, (const OrtValue *const *)inputs,
+    CHECK(Run(runtime->session, run, names, (const OrtValue *const *)inputs,
               7, &result, 1, &output));
     success = true;
 
@@ -102,4 +127,40 @@ cleanup:
     }
     if (output) api->ReleaseValue(output);
     return success;
+}
+
+typedef struct {
+    OtterRuntime *runtime;
+    OrtRunOptions *run;
+    uint16_t *board;
+    int64_t *history;
+    uint8_t *mask;
+    int64_t active, opponent, time_control;
+    uint16_t *clock, *policy;
+    char *error;
+    size_t capacity;
+    bool success;
+} Prediction;
+
+static void *run_prediction(void *context) {
+    Prediction *p = context;
+    p->success = predict(p->runtime, p->run, p->board, p->history, p->mask, p->active, p->opponent,
+                         p->time_control, p->clock, p->policy, p->error, p->capacity);
+    return NULL;
+}
+
+bool otter_run(OtterRuntime *runtime, OrtRunOptions *run, uint16_t board[1152], int64_t history[20],
+               uint8_t mask[20], int64_t active, int64_t opponent, int64_t time_control,
+               uint16_t clock[2], uint16_t policy[4208], char *error, size_t capacity) {
+    // The Arm KleidiAI kernel in 1.24.2 caches pointer tables for every
+    // distinct input until the calling thread exits, even across sessions.
+    Prediction p = { runtime, run, board, history, mask, active, opponent, time_control,
+                     clock, policy, error, capacity, false };
+    pthread_t worker;
+    if (pthread_create(&worker, NULL, run_prediction, &p) != 0) {
+        snprintf(error, capacity, "Could not start the inference thread");
+        return false;
+    }
+    pthread_join(worker, NULL);
+    return p.success;
 }

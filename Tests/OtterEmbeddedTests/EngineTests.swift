@@ -54,6 +54,34 @@ final class EngineTests: XCTestCase {
         XCTAssertFalse(loaded)
     }
 
+    func testNativeStopIsScopedToOneRun() throws {
+        let runtime = try Runtime(modelURL: ModelFile.verifiedLocation())
+        let input = try EncodedPosition(OtterRequest())
+        let token = try RunToken()
+        token.cancel()
+        XCTAssertThrowsError(try runtime.logits(input, token: token)) { error in
+            guard case .runtime = error as? OtterError else { return XCTFail("\(error)") }
+        }
+        let valid = try runtime.logits(input, token: RunToken())
+        XCTAssertEqual(valid.count, Vocabulary.count)
+    }
+
+    func testInterruptedPredictionDoesNotPoisonSession() async throws {
+        let engine = OtterEngine(modelURL: try ModelFile.verifiedLocation())
+        try await engine.prepare()
+        let request = OtterRequest(moves: ["e2e4", "e7e5", "g1f3"])
+        let interrupted = Task.detached { try await engine.predict(request) }
+        try await Task.sleep(for: .milliseconds(1))
+        interrupted.cancel()
+        do {
+            _ = try await interrupted.value
+            XCTFail("The interrupted prediction returned a result")
+        } catch is CancellationError {}
+        let next = try await engine.predict(request)
+        XCTAssertFalse(next.moves.isEmpty)
+        await engine.unload()
+    }
+
     func testReloadCancellationAndIndependentConcurrentRequests() async throws {
         let engine = OtterEngine(modelURL: try ModelFile.verifiedLocation())
         let first = OtterRequest()

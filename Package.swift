@@ -34,7 +34,13 @@ let package = Package(
             ],
             resources: [.copy("Resources/Policy.txt")]
         ),
-        .executableTarget(name: "OtterSmoke", dependencies: ["OtterEmbedded"]),
+        .executableTarget(
+            name: "OtterSmoke",
+            dependencies: [
+                "OtterEmbedded",
+                .product(name: "ChessCore", package: "SwiftChessTools")
+            ]
+        ),
         .testTarget(
             name: "OtterEmbeddedTests",
             dependencies: [

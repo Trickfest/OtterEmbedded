@@ -1,6 +1,21 @@
 import COtterRuntime
 import Foundation
 
+/// The only handle shared across isolation domains. ORT explicitly supports
+/// RunOptionsSetTerminate from another thread. ARC keeps it alive until both
+/// the cancellation handler and synchronous call have returned.
+final class RunToken: @unchecked Sendable {
+    fileprivate let handle: OpaquePointer
+
+    init() throws {
+        guard let handle = otter_new_run() else { throw OtterError.runtime("Cannot create run options") }
+        self.handle = handle
+    }
+
+    func cancel() { otter_cancel(handle) }
+    deinit { otter_free_run(handle) }
+}
+
 /// Single owner of the native session. Never escapes the isolating OtterEngine actor.
 final class Runtime {
     private let handle: OpaquePointer
@@ -28,7 +43,7 @@ final class Runtime {
 
     deinit { otter_close(handle) }
 
-    func logits(_ input: EncodedPosition) throws -> [Double] {
+    func logits(_ input: EncodedPosition, token: RunToken) throws -> [Double] {
         var board = input.board
         var history = input.history
         var mask = input.mask
@@ -39,8 +54,9 @@ final class Runtime {
         var output = [UInt16](repeating: 0, count: Vocabulary.count)
         var message = [CChar](repeating: 0, count: 1024)
         let capacity = message.count
-        guard otter_run(handle, &board, &history, &mask, input.active, input.opponent,
+        guard otter_run(handle, token.handle, &board, &history, &mask, input.active, input.opponent,
                         input.timeControl, &clock, &output, &message, capacity) else {
+            try Task.checkCancellation()
             throw Self.error(message)
         }
         return output.map { Double(Float16(bitPattern: $0)) }

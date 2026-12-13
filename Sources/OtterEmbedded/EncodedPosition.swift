@@ -31,7 +31,7 @@ struct EncodedPosition {
                   game.legalMoves.contains(move) else {
                 throw OtterError.illegalMove(ply: ply + 1, uci: uci)
             }
-            if ply >= start {
+            if request.useHistory && ply >= start {
                 ids.append(Int64(try vocab.index(of: move, for: mover)) + 1)
             }
             game.apply(move: move)
