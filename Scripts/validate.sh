@@ -13,7 +13,7 @@ export OTTER_TEST_MODEL="$PWD/Resources/Models/model_fp16.onnx"
 }
 Scripts/download-model.sh
 swift package dump-package >/dev/null
-swift package resolve
+swift package resolve --disable-keychain --disable-netrc
 swift build --disable-automatic-resolution
 swift test --disable-automatic-resolution
 swift test --disable-automatic-resolution -c release

@@ -8,11 +8,15 @@ runtime on first build. No Python is required to use or test the package.
 
 ```sh
 swift package dump-package
-swift package resolve
+swift package resolve --disable-keychain --disable-netrc
 swift build --disable-automatic-resolution
 swift test --disable-automatic-resolution
 swift build -c release --disable-automatic-resolution
 ```
+
+The two resolve flags avoid a possible macOS Keychain prompt for the public
+runtime download. They affect only this command, not your Git credentials.
+To also bypass the shared dependency cache, add `--disable-dependency-cache`.
 
 Four tests intentionally skip without the FP16 file: native reference,
 native cancellation, cancellation recovery and reload/concurrency. Board
@@ -30,7 +34,9 @@ xcrun simctl list devices available
 For the complete mobile pass, run `Scripts/validate.sh IPHONE_UDID IPAD_UDID`
 instead of the Mac-only invocation. To repeat just the simulators, use
 `Scripts/simulator-tests.sh IPHONE_UDID IPAD_UDID`. Use two distinct iOS
-simulators. The script hard-links the verified model into the test fixtures
+simulators. Debug is the default. To check optimized builds run
+`OTTER_TEST_CONFIGURATION=Release Scripts/simulator-tests.sh IPHONE_UDID IPAD_UDID`.
+The script hard-links the verified model into the test fixtures
 for the run, refuses to overwrite existing files, removes only its link
 on exit, and checks for skipped tests in each result bundle. No model is
 added to the library product. Do not run overlapping fixture-staging jobs.

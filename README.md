@@ -15,6 +15,7 @@ There is no Intel macOS runtime slice.
 ```sh
 git clone https://github.com/Trickfest/OtterEmbedded.git
 cd OtterEmbedded
+swift package resolve --disable-keychain --disable-netrc
 swift build
 swift test
 Scripts/download-model.sh

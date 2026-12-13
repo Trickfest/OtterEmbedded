@@ -12,12 +12,13 @@ are the dependencies and resources of the **library**:
 
 ## If you distribute a binary
 
-1. Run `swift package resolve`, then `Scripts/collect-notices.sh`. It assembles
+1. [Resolve the public dependencies](Docs/Validation.md#clean-model-free-checkout),
+   then run `Scripts/collect-notices.sh`. It assembles
    seven files from this checkout and the resolved dependency sources in a
    new ignored directory. It does not upload or modify a surrounding project.
 2. Include these notices in an accessible part of the app or other distribution.
    Check your own resolved versions and include corresponding source information
-   for any changes. The [MPL FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/#distribute-binaries)
+   for any changes. The [MPL FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/)
    explains the file-level requirements. The package does not relicense the
    dependencies or represent that every transitive component is MIT.
 3. Check the actual archive, including runtime embedding, signing and privacy

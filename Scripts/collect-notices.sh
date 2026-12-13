@@ -2,7 +2,15 @@
 # Collect the source package's notices and the exact resolved dependencies' notices.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-runtime=.build/artifacts/otterembedded/onnxruntime/onnxruntime.xcframework
+# SwiftPM derives the root package identity from the checkout folder name.
+# Do not silently collect notices from a stale copy after a directory rename.
+shopt -s nullglob
+runtimes=(.build/artifacts/*/onnxruntime/onnxruntime.xcframework)
+if [[ ${#runtimes[@]} -ne 1 ]]; then
+    echo "Expected one resolved ONNX Runtime. Check .build/artifacts and run swift package resolve." >&2
+    exit 1
+fi
+runtime=${runtimes[0]}
 chess=.build/checkouts/SwiftChessTools
 [[ -f "$runtime/LICENSE" && -f "$chess/NOTICE.md" ]] || {
     echo "Run swift package resolve first." >&2

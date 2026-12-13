@@ -1,0 +1,2 @@
+# The runtime verifies the exact SHA-256 of the canonical move vocabulary.
+/Sources/OtterEmbedded/Resources/Policy.txt text eol=lf

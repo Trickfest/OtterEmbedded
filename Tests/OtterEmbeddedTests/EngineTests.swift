@@ -70,12 +70,21 @@ final class EngineTests: XCTestCase {
         let engine = OtterEngine(modelURL: try ModelFile.verifiedLocation())
         try await engine.prepare()
         let request = OtterRequest(moves: ["e2e4", "e7e5", "g1f3"])
-        let interrupted = Task.detached { try await engine.predict(request) }
-        try await Task.sleep(for: .milliseconds(1))
+        // Cancel an active stream, not a race against one prediction's latency.
+        // Only predict() observes cancellation; the loop itself doesn't exit early.
+        let (started, signal) = AsyncStream<Void>.makeStream()
+        let interrupted = Task.detached {
+            defer { signal.finish() }
+            for index in 0..<64 {
+                _ = try await engine.predict(request)
+                if index == 0 { signal.yield(()) }
+            }
+        }
+        for await _ in started { break }
         interrupted.cancel()
         do {
-            _ = try await interrupted.value
-            XCTFail("The interrupted prediction returned a result")
+            try await interrupted.value
+            XCTFail("The engine continued predicting after cancellation")
         } catch is CancellationError {}
         let next = try await engine.predict(request)
         XCTAssertFalse(next.moves.isEmpty)
