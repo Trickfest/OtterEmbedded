@@ -2,7 +2,6 @@ version: 1
 builder:
   configs:
     - platform: macos-spm
-      swift_version: "6.4"
       documentation_targets: [OtterEmbedded]
     - platform: macos-xcodebuild
       scheme: OtterEmbedded

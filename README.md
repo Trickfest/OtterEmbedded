@@ -5,7 +5,7 @@ a standard chess position, game history and player strengths. Get a ranked
 distribution over legal moves or sample a plausible reply. This is a move
 predictor, not a position evaluator.
 
-**Development version.** Swift tools 6.2+, iOS/iPadOS 26+ and Apple silicon
+**Version 1.0.0.** Swift tools 6.2+, iOS/iPadOS 26+ and Apple silicon
 macOS 26+. The [runtime artifact](https://github.com/Trickfest/ONNXRuntimeAppleArtifacts/releases/tag/v1.24.2)
 supports arm64 devices, arm64/x86_64 iOS simulators and arm64 Macs.
 There is no Intel macOS runtime slice.
@@ -29,8 +29,16 @@ automated games.
 
 ## Add the library to an app
 
-Add this repository in Xcode using its reviewed revision and link only the
-**OtterEmbedded** product. SwiftPM includes the network, vocabulary and
+In Xcode, add `https://github.com/Trickfest/OtterEmbedded.git` starting at
+version `1.0.0` and select the **OtterEmbedded** library. In a Swift package,
+add this entry to your package's dependencies:
+
+```swift
+.package(url: "https://github.com/Trickfest/OtterEmbedded.git", from: "1.0.0")
+```
+
+Then add `.product(name: "OtterEmbedded", package: "OtterEmbedded")` to
+your target's dependencies. SwiftPM includes the network, vocabulary and
 Otter license in the package resource bundle. Do not copy the model into
 your app a second time. Include the [notices](THIRD_PARTY.md) in any binary
 distribution.

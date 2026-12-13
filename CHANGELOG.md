@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.0 — 2026-12-13
+
 - Add an offline Apple-platform Swift library for Otter human move prediction.
   Support standard chess FEN, legal replay, 20-ply conditioning, 11 independent
   rating bands per side, time context and seeded temperature sampling.
