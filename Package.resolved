@@ -1,0 +1,15 @@
+{
+  "originHash" : "1d302833750c7e09cfa1cace0ddd28f08fd073ad1d31bb33e1991ddf0cd2c37d",
+  "pins" : [
+    {
+      "identity" : "swiftchesstools",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Trickfest/SwiftChessTools.git",
+      "state" : {
+        "revision" : "782a52d28e833cfb3471352cafc5c9d3841fd6ec",
+        "version" : "1.5.0"
+      }
+    }
+  ],
+  "version" : 3
+}
