@@ -77,14 +77,19 @@ final class ReferenceTests: XCTestCase {
                 XCTFail("Inconsistent reference lengths for \(row.name)")
                 continue
             }
+            // Static iOS and dynamic macOS ORT kernels round FP16 differently.
+            // Bound both individual moves and the mass redistributed across the policy.
+            var policyDistance = 0.0
             for (index, move) in moves.enumerated() {
                 let p = move.probability
-                XCTAssertEqual(p, row.fp16[index], accuracy: 0.0005, row.name + ": " + move.uci)
+                XCTAssertEqual(p, row.fp16[index], accuracy: 0.001, row.name + ": " + move.uci)
                 XCTAssertEqual(p, row.fp32[index], accuracy: 0.001, row.name + ": " + move.uci)
+                policyDistance += abs(p - row.fp32[index]) / 2
                 maxONNX = max(maxONNX, abs(p - row.fp16[index]))
                 maxPyTorch = max(maxPyTorch, abs(p - row.fp32[index]))
                 count += 1
             }
+            XCTAssertLessThan(policyDistance, 0.002, row.name)
         }
         XCTAssertEqual(count, 552)
         print("Otter reference: \(count) probabilities; max errors ONNX \(maxONNX), PyTorch \(maxPyTorch)")

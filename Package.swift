@@ -17,7 +17,15 @@ let package = Package(
             url: "https://github.com/Trickfest/ONNXRuntimeAppleArtifacts/releases/download/v1.24.2/onnxruntime-1.24.2-nuget-apple.zip",
             checksum: "99d4d32b79e4c951a45e322e3c4c5eb08171d9b0199b68dd5c0d4c11a9e32c1d"
         ),
-        .target(name: "COtterRuntime", dependencies: ["onnxruntime"]),
+        .target(
+            name: "COtterRuntime",
+            dependencies: ["onnxruntime"],
+            linkerSettings: [
+                .linkedLibrary("c++"),
+                .linkedFramework("CoreML"),
+                .linkedFramework("Accelerate")
+            ]
+        ),
         .target(
             name: "OtterEmbedded",
             dependencies: [

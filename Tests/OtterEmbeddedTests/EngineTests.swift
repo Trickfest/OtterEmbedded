@@ -1,0 +1,100 @@
+import Foundation
+import XCTest
+@testable import OtterEmbedded
+
+@MainActor
+final class EngineTests: XCTestCase {
+    func testInvalidInputPrecedesLazyModelLoading() async throws {
+        let engine = OtterEngine(modelURL: URL(fileURLWithPath: "/no/otter.onnx"))
+        do {
+            _ = try await engine.predict(OtterRequest(moves: ["e2e5"]))
+            XCTFail("Illegal move was accepted")
+        } catch let error as OtterError {
+            XCTAssertEqual(error, .illegalMove(ply: 1, uci: "e2e5"))
+        }
+        let loaded = await engine.isLoaded
+        XCTAssertFalse(loaded)
+    }
+
+    func testMissingRemoteTruncatedAndWrongHashModels() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let remote = try XCTUnwrap(URL(string: "https://example.invalid/otter.onnx"))
+        try await assertLoadError(remote, .modelUnavailable)
+        try await assertLoadError(url, .modelUnavailable)
+        try Data([1, 2]).write(to: url)
+        try await assertLoadError(url, .modelMismatch)
+        try Data(count: OtterEngine.modelSize).write(to: url)
+        try await assertLoadError(url, .modelMismatch)
+    }
+
+    private func assertLoadError(_ url: URL, _ expected: OtterError) async throws {
+        let engine = OtterEngine(modelURL: url)
+        do {
+            try await engine.prepare()
+            XCTFail("Unexpected success")
+        } catch let error as OtterError {
+            XCTAssertEqual(error, expected)
+        }
+        let loaded = await engine.isLoaded
+        XCTAssertFalse(loaded)
+    }
+
+    func testPrecancelledPreparationDoesNotLoad() async throws {
+        let engine = OtterEngine(modelURL: URL(fileURLWithPath: "/no/otter.onnx"))
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            try await engine.prepare()
+        }
+        do {
+            try await task.value
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {}
+        let loaded = await engine.isLoaded
+        XCTAssertFalse(loaded)
+    }
+
+    func testReloadCancellationAndIndependentConcurrentRequests() async throws {
+        let engine = OtterEngine(modelURL: try ModelFile.verifiedLocation())
+        let first = OtterRequest()
+        let second = OtterRequest(moves: ["e2e4"])
+        try await engine.prepare()
+        try await engine.prepare()
+        let loaded = await engine.isLoaded
+        XCTAssertTrue(loaded)
+        let expected = try await engine.predict(first).moves
+        let expectedBlack = try await engine.predict(second).moves
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await engine.predict(first)
+        }
+        do {
+            _ = try await task.value
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {}
+
+        try await withThrowingTaskGroup(of: (Bool, [OtterMove]).self) { group in
+            for index in 0..<12 {
+                let white = index.isMultiple(of: 2)
+                group.addTask {
+                    (white, try await engine.predict(white ? first : second).moves)
+                }
+            }
+            for try await (white, moves) in group {
+                XCTAssertEqual(moves, white ? expected : expectedBlack)
+            }
+        }
+        for _ in 0..<3 {
+            await engine.unload()
+            await engine.unload()
+            let unloaded = await engine.isLoaded
+            XCTAssertFalse(unloaded)
+            let reloaded = try await engine.predict(first)
+            XCTAssertEqual(reloaded.moves, expected)
+        }
+        let forced = try await engine.predict(OtterRequest(initialFEN: "8/8/8/8/8/3k4/8/4K2r w - - 1 50"))
+        XCTAssertEqual(try forced.sample().uci, "e1f2")
+        XCTAssertEqual(try forced.sample().probability, 1)
+        await engine.unload()
+    }
+}
