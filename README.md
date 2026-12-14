@@ -1,11 +1,13 @@
 # OtterEmbedded
 
+[![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FTrickfest%2FOtterEmbedded%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/Trickfest/OtterEmbedded) [![Supported platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2FTrickfest%2FOtterEmbedded%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/Trickfest/OtterEmbedded)
+
 Predict likely **human chess moves**, offline, in a Swift app. Give Otter
 a standard chess position, game history and player strengths. Get a ranked
 distribution over legal moves or sample a plausible reply. This is a move
 predictor, not a position evaluator.
 
-**Version 1.0.0.** Swift tools 6.2+, iOS/iPadOS 26+ and Apple silicon
+**Version 1.0.1.** Swift tools 6.2+, iOS/iPadOS 26+ and Apple silicon
 macOS 26+. The [runtime artifact](https://github.com/Trickfest/ONNXRuntimeAppleArtifacts/releases/tag/v1.24.2)
 supports arm64 devices, arm64/x86_64 iOS simulators and arm64 Macs.
 There is no Intel macOS runtime slice.
@@ -30,11 +32,11 @@ automated games.
 ## Add the library to an app
 
 In Xcode, add `https://github.com/Trickfest/OtterEmbedded.git` starting at
-version `1.0.0` and select the **OtterEmbedded** library. In a Swift package,
+version `1.0.1` and select the **OtterEmbedded** library. In a Swift package,
 add this entry to your package's dependencies:
 
 ```swift
-.package(url: "https://github.com/Trickfest/OtterEmbedded.git", from: "1.0.0")
+.package(url: "https://github.com/Trickfest/OtterEmbedded.git", from: "1.0.1")
 ```
 
 Then add `.product(name: "OtterEmbedded", package: "OtterEmbedded")` to
@@ -75,6 +77,7 @@ is not necessarily the best chess move.
 
 ## Documentation
 
+- [API reference and guides on the Swift Package Index](https://swiftpackageindex.com/Trickfest/OtterEmbedded/documentation/otterembedded)
 - [Play an opening](Sources/OtterEmbedded/OtterEmbedded.docc/PlayAnOpening.md)
   and [manage sessions](Sources/OtterEmbedded/OtterEmbedded.docc/ManageSessions.md)
 - [Validation and reference checks](Docs/Validation.md)

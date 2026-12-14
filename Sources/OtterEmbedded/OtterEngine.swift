@@ -73,7 +73,9 @@ public actor OtterEngine {
         if pressure == nil {
             let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical])
             source.setEventHandler { [weak self] in
-                Task { await self?.unload() }
+                // Give the task a constant actor reference, not the handler's weak storage.
+                guard let engine = self else { return }
+                Task { await engine.unload() }
             }
             pressure = source
             source.activate()

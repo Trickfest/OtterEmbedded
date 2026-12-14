@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.0.1 — 2026-12-14
+
+- Fix a Swift 6.2 compilation error in the memory-pressure handler. The
+  handler still releases the model on memory pressure without retaining
+  an idle engine.
+- Link the hosted API reference and add live Swift Package Index compatibility
+  badges to the README.
+
 ## 1.0.0 — 2026-12-13
 
 - Add an offline Apple-platform Swift library for Otter human move prediction.

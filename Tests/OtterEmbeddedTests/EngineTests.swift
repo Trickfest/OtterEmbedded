@@ -33,6 +33,16 @@ final class EngineTests: XCTestCase {
         await explicit.unload()
     }
 
+    func testMemoryPressureHandlerDoesNotRetainPreparedEngine() async throws {
+        weak var reference: OtterEngine?
+        do {
+            let engine = OtterEngine()
+            try await engine.prepare() // Installs the memory-pressure handler.
+            reference = engine
+        }
+        XCTAssertNil(reference)
+    }
+
     func testInvalidInputPrecedesLazyModelLoading() async throws {
         let engine = OtterEngine(modelURL: URL(fileURLWithPath: "/no/otter.onnx"))
         do {
